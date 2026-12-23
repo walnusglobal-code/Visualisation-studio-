@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-smartvie-59df21da-df86-463b-b0a8-a6e134a37524</string>
+    <string name="recaptcha_site_key" translatable="false">6Le5Z08uAAAAAAYVxLEJoSKBBqKbwT0swzfBM81S</string>
+</resources>

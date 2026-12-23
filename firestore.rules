@@ -1,0 +1,271 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 40 &&
+             isOptString(data, 'clientName', 120) &&
+             isOptString(data, 'clientCompany', 120) &&
+             isOptString(data, 'clientEmail', 160) &&
+             isOptString(data, 'clientPhone', 40) &&
+             isOptString(data, 'siteAddress', 240) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBuilding(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.projectId) &&
+             data.buildingNumber is number && data.buildingNumber >= 1 && data.buildingNumber <= 999 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             isOptString(data, 'description', 400) &&
+             data.geometryType in ['AI_CONCEPT', 'RECONSTRUCTED', 'MEASURED'] &&
+             isOptString(data, 'preferredDesignId', 128) &&
+             isOptString(data, 'photoViewLabel', 60) &&
+             (!('origWidth' in data) || (data.origWidth is number && data.origWidth >= 0 && data.origWidth <= 20000)) &&
+             (!('origHeight' in data) || (data.origHeight is number && data.origHeight >= 0 && data.origHeight <= 20000)) &&
+             (!('prepWidth' in data) || (data.prepWidth is number && data.prepWidth >= 0 && data.prepWidth <= 300)) &&
+             (!('prepHeight' in data) || (data.prepHeight is number && data.prepHeight >= 0 && data.prepHeight <= 300)) &&
+             (!('prepBytes' in data) || (data.prepBytes is number && data.prepBytes >= 0 && data.prepBytes <= 184320)) &&
+             isOptString(data, 'photoStatus', 80) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSurface(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.projectId) &&
+             isValidId(data.buildingId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.category in ['FACADE', 'SIDE_WALL', 'REAR_ELEVATION', 'COLUMNS', 'WINDOW_SURROUNDS', 'DOOR_SURROUNDS', 'BALCONIES', 'DECORATIVE_BANDS', 'PARAPET', 'PLINTH'] &&
+             data.grossAreaSqm is number && data.grossAreaSqm >= 0 && data.grossAreaSqm <= 100000 &&
+             (!('openingsDeductionSqm' in data) || (data.openingsDeductionSqm is number && data.openingsDeductionSqm >= 0 && data.openingsDeductionSqm <= 100000)) &&
+             isOptString(data, 'substrate', 80) &&
+             (!('condition' in data) || data.condition in ['GOOD', 'FAIR', 'CHALKING', 'CRACKED']) &&
+             isOptString(data, 'coatingProductId', 80) &&
+             isOptString(data, 'coatingProductName', 120) &&
+             isOptString(data, 'colorName', 80) &&
+             isOptString(data, 'colorHex', 9) &&
+             (!('finish' in data) || data.finish in ['MATTE', 'EGGSHELL', 'SATIN', 'SEMI_GLOSS', 'TEXTURED', 'ELASTOMERIC']) &&
+             data.coatCount is number && data.coatCount >= 1 && data.coatCount <= 5 &&
+             data.coverageRateSqmPerL is number && data.coverageRateSqmPerL > 0 && data.coverageRateSqmPerL <= 40 &&
+             (!('unitPricePerL' in data) || (data.unitPricePerL is number && data.unitPricePerL >= 0 && data.unitPricePerL <= 5000)) &&
+             data.primerRequired is bool &&
+             isOptString(data, 'primerProductId', 80) &&
+             isOptString(data, 'primerProductName', 120) &&
+             (!('primerCoverageRateSqmPerL' in data) || (data.primerCoverageRateSqmPerL is number && data.primerCoverageRateSqmPerL > 0 && data.primerCoverageRateSqmPerL <= 40)) &&
+             (!('primerCoatCount' in data) || (data.primerCoatCount is number && data.primerCoatCount >= 0 && data.primerCoatCount <= 3)) &&
+             (!('primerUnitPricePerL' in data) || (data.primerUnitPricePerL is number && data.primerUnitPricePerL >= 0 && data.primerUnitPricePerL <= 5000)) &&
+             (!('porosityPercent' in data) || (data.porosityPercent is number && data.porosityPercent >= 0 && data.porosityPercent <= 50)) &&
+             (!('wastagePercent' in data) || (data.wastagePercent is number && data.wastagePercent >= 0 && data.wastagePercent <= 40)) &&
+             data.confidence in ['HIGH', 'MEDIUM', 'LOW'] &&
+             isOptString(data, 'provenance', 120) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDesign(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.projectId) &&
+             isValidId(data.buildingId) &&
+             data.designNumber is number && data.designNumber >= 1 && data.designNumber <= 99 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.styleCategory is string && data.styleCategory.size() >= 1 && data.styleCategory.size() <= 80 &&
+             isOptString(data, 'primaryHex', 9) &&
+             isOptString(data, 'secondaryHex', 9) &&
+             isOptString(data, 'accentHex', 9) &&
+             isOptString(data, 'coatingSpec', 240) &&
+             isOptString(data, 'provider', 60) &&
+             isOptString(data, 'modelId', 80) &&
+             data.status in ['QUEUED', 'COMPLETED', 'FAILED'] &&
+             data.favorite is bool &&
+             data.selected is bool &&
+             isOptString(data, 'promptSummary', 600) &&
+             isOptString(data, 'errorMessage', 300) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuotation(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.projectId) &&
+             isValidId(data.buildingId) &&
+             isOptString(data, 'selectedDesignId', 128) &&
+             data.quoteNumber is string && data.quoteNumber.size() >= 1 && data.quoteNumber.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             isOptString(data, 'clientName', 120) &&
+             isOptString(data, 'clientCompany', 120) &&
+             data.currency in ['USD', 'EUR', 'GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'AED', 'INR'] &&
+             (!('usePackRounding' in data) || data.usePackRounding is bool) &&
+             (!('laborRatePerSqm' in data) || (data.laborRatePerSqm is number && data.laborRatePerSqm >= 0 && data.laborRatePerSqm <= 50000)) &&
+             (!('primerLaborRatePerSqm' in data) || (data.primerLaborRatePerSqm is number && data.primerLaborRatePerSqm >= 0 && data.primerLaborRatePerSqm <= 50000)) &&
+             (!('surfacePrepRatePerSqm' in data) || (data.surfacePrepRatePerSqm is number && data.surfacePrepRatePerSqm >= 0 && data.surfacePrepRatePerSqm <= 50000)) &&
+             (!('crewProductivitySqmPerDay' in data) || (data.crewProductivitySqmPerDay is number && data.crewProductivitySqmPerDay >= 5 && data.crewProductivitySqmPerDay <= 2000)) &&
+             (!('equipmentCost' in data) || (data.equipmentCost is number && data.equipmentCost >= 0 && data.equipmentCost <= 5000000)) &&
+             (!('transportCost' in data) || (data.transportCost is number && data.transportCost >= 0 && data.transportCost <= 5000000)) &&
+             (!('sundriesCost' in data) || (data.sundriesCost is number && data.sundriesCost >= 0 && data.sundriesCost <= 5000000)) &&
+             (!('marginPercent' in data) || (data.marginPercent is number && data.marginPercent >= 0 && data.marginPercent <= 100)) &&
+             (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 50)) &&
+             (!('taxPercent' in data) || (data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 40)) &&
+             (!('validityDays' in data) || (data.validityDays is number && data.validityDays >= 1 && data.validityDays <= 365)) &&
+             isOptString(data, 'termsText', 2000) &&
+             isOptString(data, 'assumptionsNote', 1000) &&
+             data.status in ['DRAFT', 'SENT', 'APPROVED', 'REVISED'] &&
+             isOptString(data, 'approvedByName', 120) &&
+             isOptString(data, 'approvalNote', 400) &&
+             (!('totalPaintableAreaSqm' in data) || (data.totalPaintableAreaSqm is number && data.totalPaintableAreaSqm >= 0 && data.totalPaintableAreaSqm <= 1000000)) &&
+             (!('totalPaintLitres' in data) || (data.totalPaintLitres is number && data.totalPaintLitres >= 0 && data.totalPaintLitres <= 500000)) &&
+             (!('totalPrimerLitres' in data) || (data.totalPrimerLitres is number && data.totalPrimerLitres >= 0 && data.totalPrimerLitres <= 500000)) &&
+             (!('topcoatCost' in data) || (data.topcoatCost is number && data.topcoatCost >= 0 && data.topcoatCost <= 100000000)) &&
+             (!('primerCost' in data) || (data.primerCost is number && data.primerCost >= 0 && data.primerCost <= 100000000)) &&
+             (!('prepAndLaborCost' in data) || (data.prepAndLaborCost is number && data.prepAndLaborCost >= 0 && data.prepAndLaborCost <= 100000000)) &&
+             data.grandTotal is number && data.grandTotal >= 0 && data.grandTotal <= 100000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDiagnostic(data, userId) {
+      return data.userId == userId &&
+             isOptString(data, 'projectId', 128) &&
+             isOptString(data, 'buildingId', 128) &&
+             isOptString(data, 'jobId', 128) &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 60 &&
+             isOptString(data, 'provider', 60) &&
+             isOptString(data, 'model', 80) &&
+             data.detail is string && data.detail.size() <= 400 &&
+             (!('payloadBytes' in data) || (data.payloadBytes is number && data.payloadBytes >= 0 && data.payloadBytes <= 10000000)) &&
+             (!('durationMs' in data) || (data.durationMs is number && data.durationMs >= 0 && data.durationMs <= 600000)) &&
+             (!('httpStatus' in data) || (data.httpStatus is number && data.httpStatus >= 0 && data.httpStatus <= 999)) &&
+             (!('retryable' in data) || data.retryable is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /projects/{projectId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow create: if isOwner(userId) && isValidId(projectId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'referenceCode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'clientName', 'clientCompany', 'clientEmail', 'clientPhone', 'siteAddress', 'referenceCode', 'createdAt', 'updatedAt']) &&
+                         isValidProject(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(projectId) &&
+                         isValidProject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'clientName', 'clientCompany', 'clientEmail', 'clientPhone', 'siteAddress', 'referenceCode', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /buildings/{buildingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(buildingId);
+        allow create: if isOwner(userId) && isValidId(buildingId) &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'buildingNumber', 'name', 'geometryType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'buildingNumber', 'name', 'description', 'geometryType', 'preferredDesignId', 'photoViewLabel', 'origWidth', 'origHeight', 'prepWidth', 'prepHeight', 'prepBytes', 'photoStatus', 'createdAt', 'updatedAt']) &&
+                         isValidBuilding(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(buildingId) &&
+                         isValidBuilding(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['buildingNumber', 'name', 'description', 'geometryType', 'preferredDesignId', 'photoViewLabel', 'origWidth', 'origHeight', 'prepWidth', 'prepHeight', 'prepBytes', 'photoStatus', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(buildingId);
+      }
+
+      match /surfaces/{surfaceId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(surfaceId);
+        allow create: if isOwner(userId) && isValidId(surfaceId) &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'buildingId', 'name', 'category', 'grossAreaSqm', 'coatCount', 'coverageRateSqmPerL', 'primerRequired', 'confidence', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'buildingId', 'name', 'category', 'grossAreaSqm', 'openingsDeductionSqm', 'substrate', 'condition', 'coatingProductId', 'coatingProductName', 'colorName', 'colorHex', 'finish', 'coatCount', 'coverageRateSqmPerL', 'unitPricePerL', 'primerRequired', 'primerProductId', 'primerProductName', 'primerCoverageRateSqmPerL', 'primerCoatCount', 'primerUnitPricePerL', 'porosityPercent', 'wastagePercent', 'confidence', 'provenance', 'createdAt', 'updatedAt']) &&
+                         isValidSurface(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(surfaceId) &&
+                         isValidSurface(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().buildingId == existing().buildingId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'grossAreaSqm', 'openingsDeductionSqm', 'substrate', 'condition', 'coatingProductId', 'coatingProductName', 'colorName', 'colorHex', 'finish', 'coatCount', 'coverageRateSqmPerL', 'unitPricePerL', 'primerRequired', 'primerProductId', 'primerProductName', 'primerCoverageRateSqmPerL', 'primerCoatCount', 'primerUnitPricePerL', 'porosityPercent', 'wastagePercent', 'confidence', 'provenance', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(surfaceId);
+      }
+
+      match /designs/{designId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(designId);
+        allow create: if isOwner(userId) && isValidId(designId) &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'buildingId', 'designNumber', 'name', 'styleCategory', 'status', 'favorite', 'selected', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'buildingId', 'designNumber', 'name', 'styleCategory', 'primaryHex', 'secondaryHex', 'accentHex', 'coatingSpec', 'provider', 'modelId', 'status', 'favorite', 'selected', 'promptSummary', 'errorMessage', 'createdAt', 'updatedAt']) &&
+                         isValidDesign(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(designId) &&
+                         isValidDesign(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().buildingId == existing().buildingId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'styleCategory', 'primaryHex', 'secondaryHex', 'accentHex', 'coatingSpec', 'provider', 'modelId', 'status', 'favorite', 'selected', 'promptSummary', 'errorMessage', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(designId);
+      }
+
+      match /quotations/{quotationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(quotationId);
+        allow create: if isOwner(userId) && isValidId(quotationId) &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'buildingId', 'quoteNumber', 'title', 'currency', 'status', 'grandTotal', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'buildingId', 'selectedDesignId', 'quoteNumber', 'title', 'clientName', 'clientCompany', 'currency', 'usePackRounding', 'laborRatePerSqm', 'primerLaborRatePerSqm', 'surfacePrepRatePerSqm', 'crewProductivitySqmPerDay', 'equipmentCost', 'transportCost', 'sundriesCost', 'marginPercent', 'discountPercent', 'taxPercent', 'validityDays', 'termsText', 'assumptionsNote', 'status', 'approvedByName', 'approvalNote', 'totalPaintableAreaSqm', 'totalPaintLitres', 'totalPrimerLitres', 'topcoatCost', 'primerCost', 'prepAndLaborCost', 'grandTotal', 'createdAt', 'updatedAt']) &&
+                         isValidQuotation(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(quotationId) &&
+                         isValidQuotation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().buildingId == existing().buildingId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['selectedDesignId', 'quoteNumber', 'title', 'clientName', 'clientCompany', 'currency', 'usePackRounding', 'laborRatePerSqm', 'primerLaborRatePerSqm', 'surfacePrepRatePerSqm', 'crewProductivitySqmPerDay', 'equipmentCost', 'transportCost', 'sundriesCost', 'marginPercent', 'discountPercent', 'taxPercent', 'validityDays', 'termsText', 'assumptionsNote', 'status', 'approvedByName', 'approvalNote', 'totalPaintableAreaSqm', 'totalPaintLitres', 'totalPrimerLitres', 'topcoatCost', 'primerCost', 'prepAndLaborCost', 'grandTotal', 'updatedAt']) &&
+                         (existing().status != 'APPROVED' || incoming().status == 'REVISED');
+        allow delete: if isOwner(userId) && isValidId(quotationId);
+      }
+
+      match /diagnostics/{diagId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(diagId);
+        allow create: if isOwner(userId) && isValidId(diagId) &&
+                         incoming().keys().hasAll(['userId', 'status', 'detail', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'buildingId', 'jobId', 'status', 'provider', 'model', 'detail', 'payloadBytes', 'durationMs', 'httpStatus', 'retryable', 'createdAt']) &&
+                         isValidDiagnostic(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(diagId);
+      }
+    }
+  }
+}

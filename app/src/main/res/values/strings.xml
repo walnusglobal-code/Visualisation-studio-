@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SmartView Pro</string>
+    <string name="brand_owner">Walnus Global Ventures</string>
+    <string name="studio_module_title">Building Visualisation Studio</string>
+    <string name="auth_subtitle">Securely access your projects, surface measurements, AI design proposals, and commercial paint quotations.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_surfaces">Surfaces</string>
+    <string name="nav_quote">Quote</string>
+    <string name="nav_3d">3D View</string>
+    <string name="nav_settings">Settings</string>
+    <string name="content_desc_building_photo">Building elevation photograph</string>
+    <string name="content_desc_hero_banner">Architectural paint swatches and elevation blueprint</string>
+    <string name="content_desc_app_logo">SmartView Pro architectural mark</string>
+</resources>

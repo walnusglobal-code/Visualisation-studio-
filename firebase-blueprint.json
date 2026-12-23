@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "SmartView Pro client property project record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Project title." },
+        "clientName": { "type": "string", "description": "Client contact person." },
+        "clientCompany": { "type": "string", "description": "Client company name." },
+        "clientEmail": { "type": "string", "description": "Client contact email." },
+        "clientPhone": { "type": "string", "description": "Client contact phone." },
+        "siteAddress": { "type": "string", "description": "Property site address." },
+        "referenceCode": { "type": "string", "description": "Project reference code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "referenceCode", "createdAt", "updatedAt"]
+    },
+    "Building": {
+      "title": "Building",
+      "description": "Individual building structure within a project.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "buildingNumber": { "type": "integer" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "geometryType": { "type": "string", "enum": ["AI_CONCEPT", "RECONSTRUCTED", "MEASURED"] },
+        "preferredDesignId": { "type": "string" },
+        "photoViewLabel": { "type": "string" },
+        "origWidth": { "type": "integer" },
+        "origHeight": { "type": "integer" },
+        "prepWidth": { "type": "integer" },
+        "prepHeight": { "type": "integer" },
+        "prepBytes": { "type": "integer" },
+        "photoStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "buildingNumber", "name", "geometryType", "createdAt", "updatedAt"]
+    },
+    "Surface": {
+      "title": "Surface",
+      "description": "Architectural surface measurement and coating assignment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "buildingId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["FACADE", "SIDE_WALL", "REAR_ELEVATION", "COLUMNS", "WINDOW_SURROUNDS", "DOOR_SURROUNDS", "BALCONIES", "DECORATIVE_BANDS", "PARAPET", "PLINTH"] },
+        "grossAreaSqm": { "type": "number" },
+        "openingsDeductionSqm": { "type": "number" },
+        "substrate": { "type": "string" },
+        "condition": { "type": "string", "enum": ["GOOD", "FAIR", "CHALKING", "CRACKED"] },
+        "coatingProductId": { "type": "string" },
+        "coatingProductName": { "type": "string" },
+        "colorName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "finish": { "type": "string", "enum": ["MATTE", "EGGSHELL", "SATIN", "SEMI_GLOSS", "TEXTURED", "ELASTOMERIC"] },
+        "coatCount": { "type": "integer" },
+        "coverageRateSqmPerL": { "type": "number" },
+        "unitPricePerL": { "type": "number" },
+        "primerRequired": { "type": "boolean" },
+        "primerProductId": { "type": "string" },
+        "primerProductName": { "type": "string" },
+        "primerCoverageRateSqmPerL": { "type": "number" },
+        "primerCoatCount": { "type": "integer" },
+        "primerUnitPricePerL": { "type": "number" },
+        "porosityPercent": { "type": "number" },
+        "wastagePercent": { "type": "number" },
+        "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "provenance": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "buildingId", "name", "category", "grossAreaSqm", "coatCount", "coverageRateSqmPerL", "primerRequired", "confidence", "createdAt", "updatedAt"]
+    },
+    "Design": {
+      "title": "Design",
+      "description": "Design catalogue proposal generated for a building.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "buildingId": { "type": "string" },
+        "designNumber": { "type": "integer" },
+        "name": { "type": "string" },
+        "styleCategory": { "type": "string" },
+        "primaryHex": { "type": "string" },
+        "secondaryHex": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "coatingSpec": { "type": "string" },
+        "provider": { "type": "string" },
+        "modelId": { "type": "string" },
+        "status": { "type": "string", "enum": ["QUEUED", "COMPLETED", "FAILED"] },
+        "favorite": { "type": "boolean" },
+        "selected": { "type": "boolean" },
+        "promptSummary": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "buildingId", "designNumber", "name", "styleCategory", "status", "favorite", "selected", "createdAt", "updatedAt"]
+    },
+    "Quotation": {
+      "title": "Quotation",
+      "description": "Commercial paint and coating quotation linked to a building and measured surfaces.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "buildingId": { "type": "string" },
+        "selectedDesignId": { "type": "string" },
+        "quoteNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientCompany": { "type": "string" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "NGN", "GHS", "KES", "ZAR", "AED", "INR"] },
+        "usePackRounding": { "type": "boolean" },
+        "laborRatePerSqm": { "type": "number" },
+        "primerLaborRatePerSqm": { "type": "number" },
+        "surfacePrepRatePerSqm": { "type": "number" },
+        "crewProductivitySqmPerDay": { "type": "number" },
+        "equipmentCost": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "sundriesCost": { "type": "number" },
+        "marginPercent": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "taxPercent": { "type": "number" },
+        "validityDays": { "type": "integer" },
+        "termsText": { "type": "string" },
+        "assumptionsNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "APPROVED", "REVISED"] },
+        "approvedByName": { "type": "string" },
+        "approvalNote": { "type": "string" },
+        "totalPaintableAreaSqm": { "type": "number" },
+        "totalPaintLitres": { "type": "number" },
+        "totalPrimerLitres": { "type": "number" },
+        "topcoatCost": { "type": "number" },
+        "primerCost": { "type": "number" },
+        "prepAndLaborCost": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "buildingId", "quoteNumber", "title", "currency", "status", "grandTotal", "createdAt", "updatedAt"]
+    },
+    "DiagnosticLog": {
+      "title": "DiagnosticLog",
+      "description": "Secret-free operational diagnostic event for SmartView Pro Studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "buildingId": { "type": "string" },
+        "jobId": { "type": "string" },
+        "status": { "type": "string" },
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "detail": { "type": "string" },
+        "payloadBytes": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "httpStatus": { "type": "integer" },
+        "retryable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "status", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned SmartView Pro projects."
+    },
+    "/users/{userId}/buildings/{buildingId}": {
+      "schema": { "$ref": "#/entities/Building" },
+      "description": "User-owned building structures belonging to projects."
+    },
+    "/users/{userId}/surfaces/{surfaceId}": {
+      "schema": { "$ref": "#/entities/Surface" },
+      "description": "User-owned measured building surfaces and coating specs."
+    },
+    "/users/{userId}/designs/{designId}": {
+      "schema": { "$ref": "#/entities/Design" },
+      "description": "User-owned visualisation design catalogue entries."
+    },
+    "/users/{userId}/quotations/{quotationId}": {
+      "schema": { "$ref": "#/entities/Quotation" },
+      "description": "User-owned commercial paint quotations."
+    },
+    "/users/{userId}/diagnostics/{diagId}": {
+      "schema": { "$ref": "#/entities/DiagnosticLog" },
+      "description": "User-owned secret-free diagnostic events."
+    }
+  }
+}
