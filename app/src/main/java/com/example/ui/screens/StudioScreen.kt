@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.ImagePrepEngine
 import com.example.data.Building
+import com.example.data.BuildingSurface
 import com.example.data.DesignStatus
 import com.example.data.GeometryType
 import com.example.data.Project
@@ -95,6 +96,7 @@ fun StudioScreen(
     project: Project?,
     building: Building?,
     buildings: List<Building>,
+    surfaces: List<BuildingSurface>,
     designs: List<VisualDesign>,
     preparedImage: ImagePrepEngine.PreparedImage?,
     generatedBitmap: Bitmap?,
@@ -110,6 +112,7 @@ fun StudioScreen(
     onToggleFavorite: (VisualDesign) -> Unit,
     onSelectDesignForQuote: (VisualDesign) -> Unit,
     onApplyPaletteToSurfaces: (VisualDesign) -> Unit,
+    onApplyClientPalette: (String, String, String, String) -> Unit,
     onDeleteDesign: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -347,6 +350,81 @@ fun StudioScreen(
                     Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Upload Photo & Prepare ≤300×300 Copy")
+                }
+            }
+        }
+
+        // Client-facing colour catalogue: fixed options that can be applied to this building's measured surfaces.
+        item {
+            StudioCard {
+                SectionHeader(
+                    eyebrow = "CLIENT COLOUR CATALOGUE",
+                    title = "Choose a finish direction"
+                )
+                Text(
+                    "Options are mapped to the building's surface schedule: main walls, columns / surrounds, and feature bands. Select a palette to update the colour specification and linked quotation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                if (surfaces.isEmpty()) {
+                    Text(
+                        "Add the building's surfaces in the Surfaces tab to apply a selected palette to the construction and quotation.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                } else {
+                    Text(
+                        "${surfaces.size} surface zones • ${surfaces.count { it.netAreaSqm > 0.0 }} with recorded area",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+        }
+
+        items(clientColourPalettes, key = { it.name }) { palette ->
+            StudioCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(palette.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(palette.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    StatusPill(
+                        text = palette.code,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PaletteColour(palette.primaryName, palette.primaryHex, "Main walls", Modifier.weight(1f))
+                    PaletteColour(palette.secondaryName, palette.secondaryHex, "Columns", Modifier.weight(1f))
+                    PaletteColour(palette.accentName, palette.accentHex, "Accents", Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = {
+                        onApplyClientPalette(
+                            palette.name,
+                            palette.primaryHex,
+                            palette.secondaryHex,
+                            palette.accentHex
+                        )
+                    },
+                    enabled = surfaces.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().testTag("apply_client_palette_${palette.code.lowercase()}")
+                ) {
+                    Icon(Icons.Outlined.Palette, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Apply to this building")
                 }
             }
         }
@@ -657,3 +735,43 @@ private fun DesignCatalogueCard(
         }
     }
 }
+@Composable
+private fun PaletteColour(name: String, hex: String, role: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(parseSwatchColor(hex))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(9.dp))
+        )
+        Text(role, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(hex, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private data class ClientColourPalette(
+    val code: String,
+    val name: String,
+    val description: String,
+    val primaryName: String,
+    val primaryHex: String,
+    val secondaryName: String,
+    val secondaryHex: String,
+    val accentName: String,
+    val accentHex: String
+)
+
+private val clientColourPalettes = listOf(
+    ClientColourPalette("A01", "Warm Contemporary", "Soft neutral walls with a defined charcoal trim.", "Warm Limestone", "#E7DFD1", "Charcoal Slate", "#2B3844", "Terracotta Brass", "#C86D3B"),
+    ClientColourPalette("A02", "Clean Ivory", "Bright, understated and easy to coordinate.", "Chalk Ivory", "#F2EDE4", "Storm Greige", "#B5AFA6", "Deep Graphite", "#3B4249"),
+    ClientColourPalette("A03", "Modern Greige", "Muted stone tones with a crisp architectural edge.", "Storm Greige", "#B5AFA6", "Cloud Quartz", "#D7D8D6", "Harbour Navy", "#16222E"),
+    ClientColourPalette("A04", "Tropical Sage", "Natural greens balanced by warm mineral neutrals.", "Architectural Sage", "#8B988D", "Warm Limestone", "#E7DFD1", "Bronze Umber", "#6C4E3C"),
+    ClientColourPalette("A05", "Coastal Teal", "A confident cool palette for a contemporary facade.", "Cloud Quartz", "#D7D8D6", "Blueprint Teal", "#1E6F7A", "Harbour Navy", "#16222E"),
+    ClientColourPalette("A06", "Graphite Luxury", "High-contrast dark accents and a warm premium base.", "Chalk Ivory", "#F2EDE4", "Deep Graphite", "#3B4249", "Bronze Umber", "#6C4E3C"),
+    ClientColourPalette("A07", "Earth & Stone", "Earthy ochre and limestone for a grounded finish.", "Sandstone Ochre", "#C8A47E", "Warm Limestone", "#E7DFD1", "Terracotta Brass", "#C86D3B"),
+    ClientColourPalette("A08", "Navy Statement", "Light facade with strong navy architectural details.", "Warm Limestone", "#E7DFD1", "Harbour Navy", "#16222E", "Blueprint Teal", "#1E6F7A")
+)
+
