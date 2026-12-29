@@ -348,6 +348,7 @@ private fun SmartViewStudioShell(
                         project = activeProject,
                         building = activeBuilding,
                         buildings = projectBuildings,
+                        surfaces = activeSurfaces,
                         designs = activeDesigns,
                         preparedImage = preparedImage,
                         generatedBitmap = generatedBitmap,
@@ -367,6 +368,7 @@ private fun SmartViewStudioShell(
                             vm.selectPreferredDesign(d)
                         },
                         onApplyPaletteToSurfaces = vm::applyDesignPaletteToSurfaces,
+                        onApplyClientPalette = vm::applyClientPalette,
                         onDeleteDesign = vm::deleteDesign
                     )
 
