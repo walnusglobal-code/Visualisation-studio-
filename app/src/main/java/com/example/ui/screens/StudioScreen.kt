@@ -362,7 +362,7 @@ fun StudioScreen(
                     title = "Choose a finish direction"
                 )
                 Text(
-                    "Options are mapped to the building's surface schedule: main walls, columns / surrounds, and feature bands. Select a palette to update the colour specification and linked quotation.",
+                    "Options are mapped to the building's surface schedule: main walls, columns / surrounds, and feature bands. Select a palette to recolour the surface schedule, update the quotation, and render the selected finish on the uploaded building photograph.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -419,12 +419,12 @@ fun StudioScreen(
                             palette.accentHex
                         )
                     },
-                    enabled = surfaces.isNotEmpty(),
+                    enabled = surfaces.isNotEmpty() && !isBusy,
                     modifier = Modifier.fillMaxWidth().testTag("apply_client_palette_${palette.code.lowercase()}")
                 ) {
                     Icon(Icons.Outlined.Palette, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Apply to this building")
+                    Text(if (isBusy) "Rendering selected finish…" else "Preview on building & apply")
                 }
             }
         }
