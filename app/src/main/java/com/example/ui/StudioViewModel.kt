@@ -516,6 +516,33 @@ class StudioViewModel(
         }
     }
 
+    fun applyClientPalette(name: String, primaryHex: String, secondaryHex: String, accentHex: String) {
+        val surfaces = activeSurfaces.value
+        if (surfaces.isEmpty()) {
+            _feedback.value = "Add surfaces to this building before applying a client colour palette."
+            return
+        }
+        viewModelScope.launch {
+            var saved = 0
+            surfaces.forEach { surface ->
+                val (hex, tone) = when (surface.category) {
+                    "COLUMNS", "WINDOW_SURROUNDS", "DOOR_SURROUNDS", "PLINTH" -> secondaryHex to "Detail"
+                    "PARAPET", "DECORATIVE_BANDS" -> accentHex to "Accent"
+                    else -> primaryHex to "Main"
+                }
+                val result = repository.saveSurface(
+                    surface.copy(colorHex = hex, colorName = "$name $tone")
+                )
+                if (result.isSuccess) saved++
+            }
+            _feedback.value = if (saved == surfaces.size) {
+                "\"$name\" applied to $saved surface zones. The live quotation has recalculated."
+            } else {
+                "\"$name\" applied to $saved of ${surfaces.size} surface zones. Check the remaining saves."
+            }
+        }
+    }
+
     fun deleteDesign(designId: String) {
         viewModelScope.launch {
             repository.deleteDesign(designId)
