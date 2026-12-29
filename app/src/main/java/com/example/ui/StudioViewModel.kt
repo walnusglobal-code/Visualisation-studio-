@@ -516,29 +516,101 @@ class StudioViewModel(
         }
     }
 
-    fun applyClientPalette(name: String, primaryHex: String, secondaryHex: String, accentHex: String) {
+    fun applyClientPalette(
+        context: Context,
+        name: String,
+        primaryHex: String,
+        secondaryHex: String,
+        accentHex: String
+    ) {
+        val project = activeProject.value
+        val building = activeBuilding.value
         val surfaces = activeSurfaces.value
-        if (surfaces.isEmpty()) {
-            _feedback.value = "Add surfaces to this building before applying a client colour palette."
+        val prepared = _preparedImage.value
+        if (project == null || building == null) {
+            _feedback.value = "Select a project and building first."
             return
         }
+        if (surfaces.isEmpty()) {
+            _feedback.value = "Add measured surface zones before applying a client colour palette."
+            return
+        }
+        if (prepared == null) {
+            _feedback.value = "Upload this building's actual photograph first. The visual preview will use that photo, not a sample building."
+            return
+        }
+        if (_isBusy.value) return
+
         viewModelScope.launch {
-            var saved = 0
-            surfaces.forEach { surface ->
-                val (hex, tone) = when (surface.category) {
-                    "COLUMNS", "WINDOW_SURROUNDS", "DOOR_SURROUNDS", "PLINTH" -> secondaryHex to "Detail"
-                    "PARAPET", "DECORATIVE_BANDS" -> accentHex to "Accent"
-                    else -> primaryHex to "Main"
+            _isBusy.value = true
+            _aiState.value = AiGenState.Running("Applying $name to the building surface schedule…")
+            try {
+                var saved = 0
+                surfaces.forEach { surface ->
+                    val (hex, tone) = when (surface.category) {
+                        "COLUMNS", "WINDOW_SURROUNDS", "DOOR_SURROUNDS", "PLINTH" -> secondaryHex to "Detail"
+                        "PARAPET", "DECORATIVE_BANDS" -> accentHex to "Accent"
+                        else -> primaryHex to "Main"
+                    }
+                    val result = repository.saveSurface(
+                        surface.copy(colorHex = hex, colorName = "$name $tone")
+                    )
+                    if (result.isSuccess) saved++
                 }
-                val result = repository.saveSurface(
-                    surface.copy(colorHex = hex, colorName = "$name $tone")
+                _aiState.value = AiGenState.Running("Rendering $name on the uploaded building photograph…")
+                val instruction = """
+                    CLIENT-SELECTED FACADE PALETTE — use these exact colours:
+                    Main wall / facade: $primaryHex (RGB hex, exact).
+                    Columns, window and door surrounds, plinth details: $secondaryHex (RGB hex, exact).
+                    Parapet and decorative accent bands: $accentHex (RGB hex, exact).
+                    Keep the existing building's geometry, floor count, roofline, openings, windows,
+                    doors, columns, camera angle, perspective, neighbouring structures and site context
+                    unchanged. Recolour only the corresponding existing exterior surfaces. Do not add,
+                    remove, move or redesign architectural elements. Produce a realistic daylight finish
+                    proposal. Palette name: $name.
+                """.trimIndent()
+                val rendered = aiService.generateVisualisationImage(
+                    preparedBitmap = prepared.generationBitmap,
+                    styleCategory = "Client colour selection — $name",
+                    instruction = instruction
                 )
-                if (result.isSuccess) saved++
-            }
-            _feedback.value = if (saved == surfaces.size) {
-                "\"$name\" applied to $saved surface zones. The live quotation has recalculated."
-            } else {
-                "\"$name\" applied to $saved of ${surfaces.size} surface zones. Check the remaining saves."
+                _generatedPreviewBitmap.value = rendered.bitmap
+
+                val nextNum = (activeDesigns.value.maxOfOrNull { it.designNumber } ?: 0L) + 1L
+                repository.saveDesign(
+                    VisualDesign(
+                        projectId = project.id,
+                        buildingId = building.id,
+                        designNumber = nextNum,
+                        name = "$name — Client Colour Option",
+                        styleCategory = "Client Colour Catalogue",
+                        primaryHex = primaryHex,
+                        secondaryHex = secondaryHex,
+                        accentHex = accentHex,
+                        coatingSpec = "Client-selected exterior palette. Main facade $primaryHex; details $secondaryHex; accents $accentHex. Existing surface coating and quantity assumptions retained.",
+                        provider = "Firebase AI Logic (Gemini)",
+                        modelId = rendered.modelUsed,
+                        status = DesignStatus.COMPLETED.name,
+                        favorite = false,
+                        selected = false,
+                        promptSummary = instruction.take(600)
+                    )
+                )
+                _aiState.value = AiGenState.Success(
+                    "$name rendered on the uploaded building. $saved of ${surfaces.size} surface zones updated."
+                )
+                _feedback.value = "$name applied. Review the visual proposal and quotation before presenting it."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("StudioVM", "Client palette visualisation failed", e)
+                _aiState.value = AiGenState.Error(
+                    "Palette colours were applied to the surface schedule, but the building preview could not be rendered: ${e.localizedMessage ?: "generation failed"}.",
+                    retryable = true
+                )
+                _feedback.value = "$name surface colours saved where possible. Visual rendering needs a successful image-provider response."
+            } finally {
+                _isBusy.value = false
             }
         }
     }
