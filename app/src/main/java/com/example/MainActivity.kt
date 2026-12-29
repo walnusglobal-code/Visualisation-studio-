@@ -368,7 +368,9 @@ private fun SmartViewStudioShell(
                             vm.selectPreferredDesign(d)
                         },
                         onApplyPaletteToSurfaces = vm::applyDesignPaletteToSurfaces,
-                        onApplyClientPalette = vm::applyClientPalette,
+                        onApplyClientPalette = { name, primary, secondary, accent ->
+                            vm.applyClientPalette(context, name, primary, secondary, accent)
+                        },
                         onDeleteDesign = vm::deleteDesign
                     )
 
